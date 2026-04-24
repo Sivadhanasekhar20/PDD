@@ -1,0 +1,58 @@
+<script>
+let chartInstance = null;
+
+async function loadDashboard() {
+    try {
+        const res = await fetch('/api/cardiac/history');
+        const data = await res.json();
+
+        const canvas = document.getElementById("cardiacChart");
+        const ctx = canvas.getContext("2d");
+
+        const labels = data.map(d => d.date);
+        const values = data.map(d => d.risk_score);
+
+        // destroy old chart before creating new one
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Cardiac Risk",
+                    data: values,
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59,130,246,0.2)",
+                    tension: 0.3
+                }]
+            }
+        });
+
+        // update cards
+        document.getElementById("latestRisk").innerText =
+            values.length ? values[values.length - 1] : "--";
+
+        document.getElementById("totalRecords").innerText =
+            data.length;
+
+        document.getElementById("status").innerText = "Live";
+
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+// REAL-TIME PART (THIS IS THE IMPORTANT ADDITION)
+function startRealTimeDashboard() {
+    loadDashboard(); // first load
+
+    setInterval(() => {
+        loadDashboard(); // refresh every 5 seconds
+    }, 5000);
+}
+
+window.onload = startRealTimeDashboard;
+</script>
